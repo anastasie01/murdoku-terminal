@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ТЕРМИНАЛ: КРЕМНИЕВЫЙ ШИФР</title>
+    
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📟</text></svg>">
+
+    <style>
+        /* --- CYBERPUNK VARIABLES --- */
+        :root {
+            --bg-base: #030303;
+            --neon-cyan: #00f2ff;
+            --neon-cyan-dim: rgba(0, 242, 255, 0.15);
+            --neon-red: #ff0055;
+            --neon-red-dim: rgba(255, 0, 85, 0.15);
+            --neon-green: #39ff14;
+            --text-main: #e0e0e0;
+            --text-dark: #888888;
+            --font-mono: 'Courier New', Courier, monospace;
+        }
+
+        /* --- GLOBAL STYLES --- */
+        body {
+            background-color: var(--bg-base);
+            color: var(--text-main);
+            font-family: var(--font-mono);
+            line-height: 1.6;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+
+        /* Scanlines Overlay */
+        body::after {
+            content: "";
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            background-size: 100% 2px, 3px 100%;
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* --- TYPOGRAPHY & GLITCH --- */
+        .glitch {
+            position: relative;
+            color: var(--neon-cyan);
+            font-size: 2.2em;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            text-shadow: 0 0 10px var(--neon-cyan);
+            margin-bottom: 5px;
+            display: inline-block;
+        }
+        .glitch::before, .glitch::after {
+            content: attr(data-text);
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--bg-base);
+        }
+        .glitch::before {
+            left: 2px;
+            text-shadow: -2px 0 var(--neon-red);
+            clip: rect(24px, 550px, 90px, 0);
+            animation: glitch-anim-2 3s infinite linear alternate-reverse;
+        }
+        .glitch::after {
+            left: -2px;
+            text-shadow: -2px 0 var(--neon-green);
+            clip: rect(85px, 550px, 140px, 0);
+            animation: glitch-anim 2.5s infinite linear alternate-reverse;
+        }
+
+        @keyframes glitch-anim {
+            0% { clip: rect(20px, 9999px, 83px, 0); }
+            20% { clip: rect(61px, 9999px, 12px, 0); }
+            40% { clip: rect(10px, 9999px, 55px, 0); }
+            60% { clip: rect(98px, 9999px, 23px, 0); }
+            80% { clip: rect(44px, 9999px, 78px, 0); }
+            100% { clip: rect(12px, 9999px, 90px, 0); }
+        }
+        @keyframes glitch-anim-2 {
+            0% { clip: rect(65px, 9999px, 100px, 0); }
+            20% { clip: rect(15px, 9999px, 45px, 0); }
+            40% { clip: rect(80px, 9999px, 20px, 0); }
+            60% { clip: rect(25px, 9999px, 88px, 0); }
+            80% { clip: rect(90px, 9999px, 10px, 0); }
+            100% { clip: rect(45px, 9999px, 60px, 0); }
+        }
+
+        .status-bar {
+            color: var(--neon-red);
+            font-size: 0.9em;
+            letter-spacing: 1px;
+            margin-bottom: 20px;
+            border-bottom: 1px solid var(--neon-red);
+            padding-bottom: 10px;
+        }
+
+        h2 {
+            color: var(--neon-cyan);
+            border-left: 4px solid var(--neon-cyan);
+            padding-left: 10px;
+            margin-top: 30px;
+            text-transform: uppercase;
+            box-shadow: -15px 0 20px -15px var(--neon-cyan);
+        }
+
+        /* --- NAVIGATION --- */
+        nav {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 30px;
+            border-bottom: 1px solid #333;
+            padding-bottom: 15px;
+        }
+
+        .nav-btn {
+            background: transparent;
+            color: var(--text-dark);
+            border: 1px solid #333;
+            padding: 8px 12px;
+            font-family: inherit;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: 0.3s;
+            font-size: 0.9em;
+        }
+
+        .nav-btn:hover, .nav-btn.active {
+            border-color: var(--neon-cyan);
+            color: var(--neon-cyan);
+            box-shadow: 0 0 10px var(--neon-cyan-dim), inset 0 0 5px var(--neon-cyan-dim);
+            text-shadow: 0 0 5px var(--neon-cyan);
+        }
+
+        /* --- SECTIONS --- */
+        .view-section {
+            display: none;
+            animation: fadeIn 0.4s ease-out;
+        }
+        .view-section.active { display: block; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* --- CARDS & LOGS --- */
+        .grid-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 15px;
+        }
+
+        .card {
+            background: rgba(10, 10, 10, 0.9);
+            border: 1px solid #333;
+            padding: 15px;
+            position: relative;
+        }
+        .card::before {
+            content: ''; position: absolute; top: -1px; left: -1px;
+            width: 15px; height: 15px; border-top: 2px solid var(--neon-cyan); border-left: 2px solid var(--neon-cyan);
+        }
+        .card::after {
+            content: ''; position: absolute; bottom: -1px; right: -1px;
+            width: 15px; height: 15px; border-bottom: 2px solid var(--neon-cyan); border-right: 2px solid var(--neon-cyan);
+        }
+
+        .card h3 {
+            color: var(--text-main);
+            margin-top: 0;
+            border-bottom: 1px dashed #444;
+            padding-bottom: 5px;
+        }
+
+        .highlight-red { color: var(--neon-red); }
+        .highlight-cyan { color: var(--neon-cyan); }
+        .log-entry { margin-bottom: 15px; padding-left: 10px; border-left: 2px solid #444; }
+
+        /* --- MURDOKU GRID --- */
+        .table-wrapper {
+            overflow-x: auto;
+            margin-top: 15px;
+            border: 1px solid var(--neon-cyan);
+            padding: 2px;
+            background: var(--neon-cyan-dim);
+        }
+
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            min-width: 700px;
+        }
+
+        th, td {
+            border: 1px solid #333;
+            text-align: center;
+            padding: 12px 5px;
+            font-size: 0.9em;
+        }
+
+        th { background-color: rgba(0, 242, 255, 0.1); color: var(--neon-cyan); font-weight: normal; }
+        .row-header { text-align: left; background-color: rgba(0, 0, 0, 0.7); padding-left: 15px; color: var(--text-main); }
+
+        .murdoku-cell {
+            cursor: pointer;
+            font-size: 1.2em;
+            font-weight: bold;
+            transition: 0.2s;
+            user-select: none;
+            width: 50px;
+        }
+
+        .murdoku-cell:hover { background-color: rgba(255, 255, 255, 0.05); }
+        .state-x { color: var(--neon-red); text-shadow: 0 0 8px var(--neon-red); }
+        .state-v { color: var(--neon-green); text-shadow: 0 0 8px var(--neon-green); }
+
+        /* --- TERMINAL INPUT (FINALE) --- */
+        .terminal-box {
+            border: 1px solid var(--neon-red);
+            padding: 20px;
+            background: rgba(255, 0, 85, 0.05);
+            margin-top: 20px;
+        }
+
+        .terminal-input-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        select {
+            background: var(--bg-base);
+            color: var(--neon-cyan);
+            border: 1px solid var(--neon-cyan);
+            padding: 10px;
+            font-family: inherit;
+            font-size: 1em;
+            cursor: pointer;
+            outline: none;
+        }
+
+        button.action-btn {
+            background: transparent;
+            color: var(--neon-red);
+            border: 1px solid var(--neon-red);
+            padding: 10px 20px;
+            font-family: inherit;
+            font-size: 1em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        button.action-btn:hover {
+            background: var(--neon-red);
+            color: var(--bg-base);
+            box-shadow: 0 0 15px var(--neon-red);
+        }
+
+        #resolution-block {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px dashed var(--neon-green);
+            display: none;
+        }
+
+        .success-text { color: var(--neon-green); }
+        .error-text { color: var(--neon-red); margin-top: 10px; display: block; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1 class="glitch" data-text="[КРЕМНИЕВЫЙ ШИФР]">[КРЕМНИЕВЫЙ ШИФР]</h1>
+        <div class="status-bar">
+            > КРИТИЧЕСКАЯ ОШИБКА: БИОМЕТРИЯ_ТОРН_И. [ПУЛЬС: 000. СТАТУС: МЕРТВ]
+        </div>
+
+        <nav id="game-nav">
+            <button class="nav-btn active" data-target="prologue">01_Инцидент</button>
+            <button class="nav-btn" data-target="dossiers">02_Субъекты</button>
+            <button class="nav-btn" data-target="logs">03_Логи_системы</button>
+            <button class="nav-btn" data-target="grid1">04_Сетка: Локации</button>
+            <button class="nav-btn" data-target="grid2">05_Сетка: Предметы</button>
+            <button class="nav-btn" data-target="finale">06_Терминал (Обвинение)</button>
+        </nav>
+    </header>
+
+    <main>
+        <!-- 01 INCIEDNT -->
+        <section id="prologue" class="view-section active">
+            <h2>> Протокол_Активирован</h2>
+            <div class="card">
+                <p>_LOG_TIMESTAMP: 20:00:00 | LOCAL_TIME</p>
+                <p>Дождь колотил по смарт-стеклу 102-го этажа «Апекс Тауэр» с монотонностью сломанного метронома. Внизу растекался гнойный неон мегаполиса, но здесь, на вершине пищевой цепи, царил холодный, стерильный блеск хрома и перешептывание серверов. Илайджа Торн, человек, чьи алгоритмы управляли половиной города, заперся в своей экранированной цитадели — серверной комнате, защищенной лучше, чем бункер президента.</p>
+                <p>В 20:05 мир умер.</p>
+                <p>Сначала пропал звук — гул кулеров поперхнулся и затих. Затем экраны вспыхнули рваным красным глитчем, и абсолютная тьма поглотила этаж. Электронные замки замерли. Вентиляционные шахты выдохнули спертый воздух. Десять минут слепоты для системы. В этой темноте не было видно ни лиц, ни мотивов, лишь бледные отблески резервных диодов на аугментированных конечностях тех, кто оказался заперт в пентхаусе.</p>
+                <p>Когда резервные генераторы прорезали мрак, система жизнеобеспечения «Эгида» завизжала сиреной:</p>
+                <p class="highlight-red">> КРИТИЧЕСКАЯ ОШИБКА: БИОМЕТРИЯ_ТОРН_И. [ПУЛЬС: 000. СТАТУС: МЕРТВ].</p>
+                <p>Дверь в серверную оставалась запертой изнутри. Торн лежал на антистатическом полу, а из порта нейроинтерфейса на затылке сочилась черная жидкость. Яд. Ни следов взлома, ни чужих отпечатков. Пять человек снаружи, 600 секунд темноты и идеальное убийство в мертвом сердце машины.</p>
+            </div>
+        </section>
+
+        <!-- 02 DOSSIERS -->
+        <section id="dossiers" class="view-section">
+            <h2>> База Данных: Персонал</h2>
+            <div class="grid-cards">
+                <div class="card">
+                    <h3>Сара Чен <span class="highlight-cyan">[Техдиректор]</span></h3>
+                    <p><strong>Импланты:</strong> Нейро-линки, оптический визор.</p>
+                    <p><strong>Доступ:</strong> Tier 1.</p>
+                    <p class="highlight-red">Конфликт: Торн присвоил ее архитектуру нейросетей. Сара готовила иск, но без исходного кода она — никто.</p>
+                </div>
+                <div class="card">
+                    <h3>Алекс Волков <span class="highlight-cyan">[Ведущий кодер]</span></h3>
+                    <p><strong>Импланты:</strong> Система охлаждения, аугментированные титановые суставы (бесшумность).</p>
+                    <p><strong>Доступ:</strong> Tier 2 (Отстранен).</p>
+                    <p class="highlight-red">Конфликт: Илайджа публично унизил Алекса, стерев его авторский код из ядра за «нестабильность».</p>
+                </div>
+                <div class="card">
+                    <h3>Маркус Стерлинг <span class="highlight-cyan">[Инвестор]</span></h3>
+                    <p><strong>Импланты:</strong> Золотой оптический имплант (люкс-класс), демпфер стресса.</p>
+                    <p><strong>Доступ:</strong> Tier 3.</p>
+                    <p class="highlight-red">Конфликт: Выводил миллионы через подставные крипто-счета. Торн инициировал аудит, угрожающий ему тюрьмой.</p>
+                </div>
+                <div class="card">
+                    <h3>Елена Вэнс <span class="highlight-cyan">[Глава СБ]</span></h3>
+                    <p><strong>Импланты:</strong> Устаревший военный кибер-протез левой руки.</p>
+                    <p><strong>Доступ:</strong> Tier 1.</p>
+                    <p class="highlight-red">Конфликт: В прошлом — корпоративный террорист. Торн шантажировал ее этими данными.</p>
+                </div>
+                <div class="card">
+                    <h3>Рэй <span class="highlight-cyan">[Журналист]</span></h3>
+                    <p><strong>Импланты:</strong> Ретинальный рекордер (запись через сетчатку).</p>
+                    <p><strong>Доступ:</strong> Guest (Tier 5).</p>
+                    <p class="highlight-red">Конфликт: Нанят конкурентами для поиска компромата на незаконные эксперименты «Апекса».</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 03 LOGS -->
+        <section id="logs" class="view-section">
+            <h2>> Технические Улики</h2>
+            <div class="card">
+                <div class="log-entry">
+                    <span class="highlight-cyan">LOG_01 [Перехват DarkNet]:</span><br>
+                    > "Нашел слепую зону. Аэро-шахты идут в обход 'Эгиды'. Главное — не сорваться, там узко."
+                </div>
+                <div class="log-entry">
+                    <span class="highlight-cyan">LOG_02 [Сенсоры бара]:</span><br>
+                    > 20:02. [RFID_SCAN] Вэнс Е. и Стерлинг М. зафиксированы в зоне Executive Bar. Налит один двойной виски. Слышна ссора.
+                </div>
+                <div class="log-entry">
+                    <span class="highlight-cyan">LOG_03 [Вибродатчики]:</span><br>
+                    > 20:07. [ALERT] Зафиксированы микровибрации в техническом отсеке 4V (вентшахта над Серверной). Оценочная масса: ~75 кг.
+                </div>
+                <div class="log-entry">
+                    <span class="highlight-cyan">LOG_04 [Код 'Эгиды']:</span><br>
+                    > ERR_OVR_MANUAL_0x9A. Цикл перезагрузки ИИ прерван. Синтаксис инъекции содержит устаревший паттерн рекурсии (метка А.В.).
+                </div>
+                <div class="log-entry">
+                    <span class="highlight-cyan">LOG_05 [Хим. анализ]:</span><br>
+                    > На месте скачка напряжения (Вход в Серверную) найдены оплавленные детали: Mil-Tech Armature Mk. II. Использовано для кустарной ЭМИ-вспышки.
+                </div>
+            </div>
+        </section>
+
+        <!-- 04 GRID 1 -->
+        <section id="grid1" class="view-section">
+            <h2>> Модуль: Локации (20:05 - 20:15)</h2>
+            <div class="card">
+                <p>1. В 20:05 система зафиксировала звон разбитого бокала там, где наливают алкоголь. Никто из тех, кто имеет допуск Tier 1, не пьет на работе. Обладатель люксового импланта был слишком напуган аудитом, чтобы отходить от бутылок.</p>
+                <p>2. ЭМИ-всплеск произошел у Входа в Серверную. Источником стала запчасть старого армейского протеза.</p>
+                <p>3. Тот, чей вес зафиксировали датчики в Вентиляции, обладал аугментированными титановыми суставами, чтобы не сорваться.</p>
+                <p>4. Шпион с ретинальным рекордером находился там, откуда видно кислотные дожди (У панорамного окна).</p>
+                <p>5. Техдиректор безуспешно пыталась получить доступ к терминалу перезагрузки (Центральный зал).</p>
+            </div>
+            
+            <div class="table-wrapper">
+                <table id="table-locations">
+                    <!-- JS Injects Here -->
+                </table>
+            </div>
+        </section>
+
+        <!-- 05 GRID 2 -->
+        <section id="grid2" class="view-section">
+            <h2>> Модуль: Предметы и Мотивы</h2>
+            <div class="card">
+                <p>1. Владелец военного протеза хотел уничтожить данные о своем террористическом прошлом, собрав ЭМИ-гранату. Убийство не планировалось.</p>
+                <p>2. Тот, кто пил виски (Разбитый бокал), панически боялся потерять миллионы.</p>
+                <p>3. Зашифрованная флешка с алгоритмами была у того, кто хотел вернуть патенты.</p>
+                <p>4. Журналист принес Жучок для корпоративного шпионажа.</p>
+                <p>5. Ампула с ядом была введена в порт Торна. Это сделал тот, кто мстил за удаление кода, и чей путь пролегал через вентиляцию.</p>
+            </div>
+
+            <div class="table-wrapper">
+                <table id="table-items">
+                    <!-- JS Injects Here -->
+                </table>
+            </div>
+        </section>
+
+        <!-- 06 FINALE -->
+        <section id="finale" class="view-section">
+            <h2>> Системная Перегрузка</h2>
+            <div class="terminal-box">
+                <p>> [ЗАПРОС СИСТЕМЫ]: КТО ИМЕЛ ТЕХНИЧЕСКИЕ ЗНАНИЯ И МОДИФИКАЦИИ ТЕЛА, ЧТОБЫ ИСПОЛЬЗОВАТЬ ЧУЖОЙ ХАОС И ПРОНИКНУТЬ В СЕРДЦЕ СИСТЕМЫ?</p>
+                <p>> ВВЕДИТЕ ИМЯ УБИЙЦЫ:</p>
+                
+                <div class="terminal-input-group">
+                    <select id="killer-select">
+                        <option value="" disabled selected>[ВЫБЕРИТЕ СУБЪЕКТА]</option>
+                        <option value="Сара Чен">САРА ЧЕН</option>
+                        <option value="Алекс Волков">АЛЕКС ВОЛКОВ</option>
+                        <option value="Маркус Стерлинг">МАРКУС СТЕРЛИНГ</option>
+                        <option value="Елена Вэнс">ЕЛЕНА ВЭНС</option>
+                        <option value="Рэй">РЭЙ</option>
+                    </select>
+                    <button class="action-btn" onclick="executeVerdict()">[ EXECUTE ]</button>
+                </div>
+                <span id="verdict-error" class="error-text"></span>
+
+                <div id="resolution-block">
+                    <h3 class="success-text">> ВВОД ПРИНЯТ: АЛЕКС ВОЛКОВ. ВАЛИДАЦИЯ... 100% СОВПАДЕНИЕ.</h3>
+                    <p><strong>ДЕКОНСТРУКЦИЯ ИНЦИДЕНТА:</strong></p>
+                    <p>1. <strong>Случайный катализатор:</strong> Глава СБ Елена решила стереть свои файлы. Она вырвала деталь из кибер-протеза (Mil-Tech Armature) и собрала ЭМИ-гранату. В 20:05 она активировала ее у входа в Серверную.</p>
+                    <p>2. <strong>Путь Убийцы:</strong> Алекс Волков знал о "слепых зонах". Когда свет погас, он использовал титановые суставы, чтобы бесшумно пробраться в вентиляцию.</p>
+                    <p>3. <strong>Удар из темноты:</strong> Проползая над Центральным залом, он добрался до технического порта над Серверной, вскрыл порт охлаждения Торна и ввел ампулу с нейротоксином (Мотив: Месть).</p>
+                    <p>4. <strong>Роковая ошибка:</strong> Чтобы уйти незамеченным, Алекс попытался замедлить перезагрузку «Эгиды». Спешка подвела его: он оставил свой фирменный, устаревший паттерн кода (метка А.В.).</p>
+                    <br>
+                    <p class="highlight-cyan">> ДЕЛО ЗАКРЫТО. ПРОТОКОЛ АРЕСТА АКТИВИРОВАН.</p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+</div>
+
+<script>
+    // --- NAVIGATION ---
+    const navButtons = document.querySelectorAll('.nav-btn');
+    const sections = document.querySelectorAll('.view-section');
+
+    navButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+            navButtons.forEach(b => b.classList.remove('active'));
+            sections.forEach(s => s.classList.remove('active'));
+
+            btn.classList.add('active');
+            document.getElementById(btn.dataset.target).classList.add('active');
+        });
+    });
+
+    // --- MURDOKU GRIDS LOGIC ---
+    const suspects = ['Сара Чен', 'Алекс Волков', 'Маркус Стерлинг', 'Елена Вэнс', 'Рэй'];
+    
+    const gridsConfig = {
+        'locations': {
+            id: 'table-locations',
+            columns: ['Бар', 'Вентиляция', 'Окно', 'Центр. Зал', 'Вход Серверной']
+        },
+        'items': {
+            id: 'table-items',
+            columns: ['ЭМИ-Граната', 'Флешка', 'Разбитый Бокал', 'Ампула с ядом', 'Жучок']
+        }
+    };
+
+    let gridStates = {
+        'locations': {},
+        'items': {}
+    };
+
+    function buildGrids() {
+        Object.keys(gridsConfig).forEach(gridKey => {
+            const conf = gridsConfig[gridKey];
+            const table = document.getElementById(conf.id);
+            
+            // Init State
+            suspects.forEach(s => {
+                if(!gridStates[gridKey][s]) gridStates[gridKey][s] = {};
+                conf.columns.forEach(col => {
+                    gridStates[gridKey][s][col] = 0; // 0=Empty, 1=X, 2=V
+                });
+            });
+
+            // Build Header
+            let thead = `<thead><tr><th>СУБЪЕКТ \\ ДАННЫЕ</th>`;
+            conf.columns.forEach(col => thead += `<th>${col}</th>`);
+            thead += `</tr></thead>`;
+            
+            // Build Body
+            let tbody = `<tbody>`;
+            suspects.forEach(s => {
+                tbody += `<tr><td class="row-header">${s}</td>`;
+                conf.columns.forEach(col => {
+                    tbody += `<td class="murdoku-cell" data-grid="${gridKey}" data-suspect="${s}" data-col="${col}"></td>`;
+                });
+                tbody += `</tr>`;
+            });
+            tbody += `</tbody>`;
+
+            table.innerHTML = thead + tbody;
+        });
+
+        // Attach Events
+        document.querySelectorAll('.murdoku-cell').forEach(cell => {
+            cell.addEventListener('click', handleCellClick);
+        });
+    }
+
+    function handleCellClick(e) {
+        const cell = e.target;
+        const gridKey = cell.dataset.grid;
+        const suspect = cell.dataset.suspect;
+        const col = cell.dataset.col;
+
+        let currentState = gridStates[gridKey][suspect][col];
+        let nextState = (currentState + 1) % 3;
+        
+        gridStates[gridKey][suspect][col] = nextState;
+
+        // UI Update
+        cell.classList.remove('state-x', 'state-v');
+        cell.textContent = '';
+        if (nextState === 1) {
+            cell.classList.add('state-x');
+            cell.textContent = 'X';
+        } else if (nextState === 2) {
+            cell.classList.add('state-v');
+            cell.textContent = 'V';
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', buildGrids);
+
+    // --- FINALE VERDICT ---
+    function executeVerdict() {
+        const select = document.getElementById('killer-select');
+        const errorSpan = document.getElementById('verdict-error');
+        const resolution = document.getElementById('resolution-block');
+        
+        if (!select.value) {
+            errorSpan.textContent = "> ОШИБКА: НЕОБХОДИМО УКАЗАТЬ ИДЕНТИФИКАТОР.";
+            return;
+        }
+
+        if (select.value === 'Алекс Волков') {
+            errorSpan.textContent = "";
+            resolution.style.display = "block";
+            // Автоматически прокручиваем вниз к развязке
+            resolution.scrollIntoView({ behavior: "smooth" });
+        } else {
+            resolution.style.display = "none";
+            errorSpan.textContent = `> ОТКАЗ СИСТЕМЫ: ПРОФИЛЬ [${select.value.toUpperCase()}] НЕ СОВПАДАЕТ С ПАТТЕРНАМИ УЛИК. ПОПРОБУЙТЕ СНОВА.`;
+        }
+    }
+</script>
+
+</body>
+</html>
